@@ -1,0 +1,66 @@
+// Tock, nudge's woodpecker, for the window (made from src/tock.js: keep them the same).
+window.TOCK = {
+ "big": [
+  "....................TTtTTT",
+  ".............rRRr...TtTTtT",
+  "............rRRRRRr.TTTtTT",
+  "...........GRRRRRRR.TtTTTt",
+  "..........GGGRRRRRR.TTtTTT",
+  "..........GGCCCECCBBBtTTtT",
+  "..........GGGCCCKKbbTTTtTT",
+  "..........GGGGgGCCC.TtTTTt",
+  ".........GGgGGgGCCCCTTtTTT",
+  ".........GgGGgGGCCCFTtTTtT",
+  ".........GGgGGgGCCCCTTTtTT",
+  ".........YGGgGGGCCCFTtTTTt",
+  "..........YYGGGGCCCCTTtTTT",
+  "...........YYgGGCCC.TtTTtT",
+  ".............ggGgCg.TTTtTT",
+  "...............gggg.TtTTTt",
+  ".................gg.TTtTTT"
+ ],
+ "mini": [
+  ".....rRr..Tt",
+  "....rRRRRrTT",
+  "...GGCECCBBt",
+  "...GGGCCKbtT",
+  "..GgGGgCCFTT",
+  "..GgGgGCCCTt",
+  "..YYGGCCCFTT",
+  "....YgggC.tT",
+  "......ggg.TT"
+ ],
+ "bird": [
+  "....rRRr....",
+  "...rRRRRRr..",
+  "..GRRRRRRR..",
+  ".GGGRRRRRR..",
+  ".GGCCCECCBBB",
+  ".GGGCCCKKbb.",
+  ".GGGGgGCCC..",
+  "GGgGGgGCCCC.",
+  "GgGGgGGCCCF.",
+  "GGgGGgGCCCC.",
+  "YGGgGGGCCCF.",
+  ".YYGGGGCCCC.",
+  "..YYgGGCCC..",
+  "....ggGgCg..",
+  "......gggg..",
+  "........gg.."
+ ],
+ "ink": {
+  "R": "#e5484d",
+  "r": "#b8323a",
+  "G": "#6fbf62",
+  "g": "#3f8a45",
+  "Y": "#d9e35a",
+  "C": "#eef0d0",
+  "K": "#1d2420",
+  "E": "#1d2420",
+  "B": "#6b717c",
+  "b": "#454a53",
+  "F": "#8a9099",
+  "T": "#8a6a4f",
+  "t": "#5e4634"
+ }
+};

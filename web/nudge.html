@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>nudge</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="nudge.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<main class="glass" id="panel">
+  <header class="top">
+    <canvas id="tock" width="12" height="9" aria-hidden="true"></canvas>
+    <h1>nudge</h1>
+    <span class="state" id="state" data-phase="idle"><span class="dot"></span><span id="stateText">Ready</span></span>
+  </header>
+
+  <p class="lede" id="lede">Every few minutes, Tock presses a key in Roblox, so you don't get kicked for being away.</p>
+
+  <div class="note bad" id="problem" role="alert" hidden>
+    <b id="problemText"></b>
+    <span id="problemFix"></span>
+    <span class="noteButtons"><button type="button" class="small" id="problemBtn" hidden>Open the setting</button><button type="button" class="link" id="recheckBtn">Check again</button></span>
+  </div>
+  <p class="note warn" id="warn" hidden></p>
+  <p class="note bad" id="error" role="alert" hidden></p>
+
+  <!-- while it runs -->
+  <section class="run" id="run" hidden aria-live="polite">
+    <div class="big"><span class="label" id="bigLabel">Next nudge in</span><span class="count" id="bigCount">–</span></div>
+    <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+    <p class="sub" id="sub"></p>
+    <div class="buttons">
+      <button type="button" id="pauseBtn">Pause</button>
+      <button type="button" id="nowBtn">Nudge now</button>
+      <button type="button" class="quiet" id="stopBtn">Stop</button>
+    </div>
+  </section>
+
+  <!-- the minute before sleep or shut down -->
+  <section class="ending" id="ending" hidden aria-live="assertive">
+    <p class="endText"><b id="endTitle">Time's up.</b> <span id="endCount"></span></p>
+    <div class="buttons">
+      <button type="button" class="primary" id="cancelBtn">Don't</button>
+      <button type="button" id="afterNowBtn">Now</button>
+    </div>
+  </section>
+
+  <!-- when it's finished -->
+  <p class="done" id="done" hidden></p>
+
+  <section class="form" id="form">
+    <p class="summary" id="summary" hidden></p>
+    <div class="fields" id="fields">
+      <div class="field every">
+        <span class="name" id="everyName">Every</span>
+        <div class="chips" role="radiogroup" aria-labelledby="everyName" data-group="every">
+          <button type="button" data-v="2">2 min</button><button type="button" data-v="5">5 min</button><button type="button" data-v="10">10 min</button><button type="button" data-v="15">15 min</button>
+          <label class="other" data-other="every"><span class="lbl">Other…</span><input type="number" min="1" max="60" step="1" id="everyIn" aria-label="Minutes between nudges"><span class="u">min</span></label>
+        </div>
+      </div>
+      <div class="field for">
+        <span class="name" id="forName">For</span>
+        <div class="chips" role="radiogroup" aria-labelledby="forName" data-group="forMin">
+          <button type="button" data-v="30">30 min</button><button type="button" data-v="60">1 h</button><button type="button" data-v="120">2 h</button><button type="button" data-v="240">4 h</button><button type="button" data-v="0">Until I stop it</button>
+          <label class="other" data-other="forMin"><span class="lbl">Other…</span><input type="number" min="0" max="24" step="1" id="forH" aria-label="Hours"><span class="u">h</span><input type="number" min="0" max="59" step="5" id="forM" aria-label="Minutes"><span class="u">min</span></label>
+        </div>
+      </div>
+      <div class="field press">
+        <span class="name" id="pressName">Press</span>
+        <div class="chips" role="radiogroup" aria-labelledby="pressName" data-group="action">
+          <button type="button" data-v="jump" title="Taps Space">Jump</button><button type="button" data-v="step" title="A tiny step forward (W), then back (S)">Step</button><button type="button" data-v="turn" title="Turns the camera a little (← then →)">Turn</button><button type="button" data-v="wiggle" title="Moves the mouse a few pixels and back">Wiggle mouse</button><button type="button" data-v="key">A key</button>
+          <label class="other key" id="keyPick" hidden><select id="keyIn" aria-label="Which key"></select></label>
+        </div>
+      </div>
+      <div class="field in">
+        <span class="name" id="inName">In</span>
+        <div class="chips" role="radiogroup" aria-labelledby="inName" data-group="target">
+          <button type="button" data-v="roblox">Roblox</button><button type="button" data-v="front">Whatever's in front</button>
+        </div>
+      </div>
+      <p class="hint" id="hint"></p>
+    </div>
+
+    <div class="sep"></div>
+
+    <label class="toggle">
+      <input type="checkbox" id="awake">
+      <span class="sw" aria-hidden="true"></span>
+      <span><b>Keep the computer awake while it runs</b><small>Your sleep settings stay exactly as they are. nudge only holds the computer awake while it works, and the moment it stops, your settings are in charge again.</small></span>
+    </label>
+    <div class="field after">
+      <span class="name" id="afterName">When the time's up</span>
+      <div class="chips" role="radiogroup" aria-labelledby="afterName" data-group="after">
+        <button type="button" data-v="nothing">Do nothing</button><button type="button" data-v="sleep">Sleep</button><button type="button" data-v="shutdown">Shut down</button>
+      </div>
+    </div>
+    <p class="hint" id="afterHint"></p>
+  </section>
+
+  <div class="actions" id="actions">
+    <button type="button" class="primary" id="startBtn">Start</button>
+    <button type="button" id="tryBtn">Try one now</button>
+    <span class="tryNote" id="tryNote" aria-live="polite"></span>
+  </div>
+
+  <footer class="foot">
+    <span id="ver"></span>
+    <button type="button" class="link" id="quitBtn">Quit nudge</button>
+  </footer>
+</main>
+
+<aside class="corner" id="stats" aria-label="Stats">
+  <button type="button" class="tab" id="statsTab" aria-expanded="false" aria-controls="statsBody">
+    <span class="dot"></span><span id="tabText">No nudges yet</span><span class="chev" aria-hidden="true"></span>
+  </button>
+  <div class="body" id="statsBody" hidden>
+    <dl>
+      <dt>Nudges</dt><dd id="sCount">0</dd>
+      <dt>Missed</dt><dd id="sMissed">0</dd>
+      <dt>Last</dt><dd id="sLast">–</dd>
+      <dt>Next</dt><dd id="sNext">–</dd>
+      <dt>Running for</dt><dd id="sFor">–</dd>
+      <dt>Ends</dt><dd id="sEnds">–</dd>
+      <dt>Awake hold</dt><dd id="sAwake">–</dd>
+      <dt>All time</dt><dd id="sAll">0</dd>
+    </dl>
+    <ol class="log" id="log"></ol>
+  </div>
+</aside>
+
+<script id="config" type="application/json">__CONFIG__</script>
+<script src="sprites.js"></script>
+<script src="scene.js"></script>
+<script src="nudge.js"></script>
+</body>
+</html>

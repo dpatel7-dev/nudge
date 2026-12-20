@@ -1,0 +1,19 @@
+{
+  "name": "nudge",
+  "version": "1.0.0",
+  "description": "Keeps you from getting kicked for being away (AFK) in Roblox: every few minutes Tock the woodpecker presses a key for you. Keeps the computer awake meanwhile (without changing its settings), and can sleep or shut it down when the time is up.",
+  "bin": { "nudge": "bin/nudge.js" },
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18" },
+  "repository": "github:dpatel7-dev/nudge",
+  "license": "MIT",
+  "files": [
+    "bin",
+    "src",
+    "web",
+    "install.sh",
+    "install.ps1",
+    "README.md",
+    "CHANGELOG.md"
+  ]
+}
