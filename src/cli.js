@@ -221,7 +221,7 @@ function uninstall() {
     spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
       `$p=[Environment]::GetEnvironmentVariable('Path','User'); if($p){[Environment]::SetEnvironmentVariable('Path',(($p.Split(';')|Where-Object{$_ -and $_ -ne '${bin.replace(/'/g, "''")}'}) -join ';'),'User')}`], { stdio: 'ignore' });
   }
-  fs.rmSync(Store.home(), { recursive: true, force: true });
+  gone(Store.home());
   out('  nudge is uninstalled. Nothing of it is left, and your sleep settings were never changed.');
 }
 
@@ -238,4 +238,11 @@ async function main(argv) {
   }
 }
 
+
+/** Delete a folder. Windows won't delete a program while it runs (this app's own node.exe, when it has
+ *  one): whatever is left goes a moment after it has finished. */
+function gone(dir) {
+  try { fs.rmSync(dir, { recursive: true, force: true }); return; } catch (e) { if (process.platform !== 'win32') throw e; }
+  require('child_process').spawn('cmd', ['/d', '/c', `ping -n 3 127.0.0.1 >nul & rmdir /s /q "${dir}"`], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
+}
 module.exports = { main, HELP, statusLine };
