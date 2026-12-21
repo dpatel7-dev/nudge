@@ -43,6 +43,7 @@ function open({ session, onQuit = () => {}, onClosed = () => {}, command = 'powe
     stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
   });
   let alive = true, shown = false, said = '';
+  const info = {};
   let readyDone;
   const ready = new Promise((r) => { readyDone = r; });
   const finish = (ok) => { if (readyDone) { readyDone(ok); readyDone = null; } };
@@ -73,12 +74,25 @@ function open({ session, onQuit = () => {}, onClosed = () => {}, command = 'powe
       if (!line) continue;
       let m;
       try { m = JSON.parse(line); } catch { continue; }
-      if (m.t === 'ready') { shown = true; finish(true); push(); }
+      if (m.t === 'ready') {
+        info.ready = m;
+        if (m.visible === false) {
+          // (it's there, but Windows won't show it: no use to anyone)
+          said += '\nThe window opened, but Windows kept it hidden.';
+          note();
+          finish(false);
+          try { child.kill(); } catch { /* gone */ }
+          continue;
+        }
+        shown = true;
+        finish(true);
+        push();
+      }
       else if (m.t === 'closed') onClosed();
       else if (m.pref) Store.writeJson('window.json', { ...prefs(), ...m.pref });
       else if (m.action === 'quit') onQuit('Closed from the window.');
       else if (m.action) press(m);
-      else if (m.shot) open.shots.push(m.shot);
+      else if (m.shot) open.shots.push(m);
     }
   });
   child.stderr.on('data', (d) => { said = (said + d).slice(-6000); });
@@ -112,6 +126,7 @@ function open({ session, onQuit = () => {}, onClosed = () => {}, command = 'powe
 
   return {
     ready,
+    info,
     get alive() { return alive; },
     front: () => send({ t: 'front' }),
     /** Close the window → a promise for when it has gone */

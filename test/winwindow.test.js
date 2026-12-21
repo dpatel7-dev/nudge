@@ -66,10 +66,18 @@ test('the real Windows window opens (and looks right)', { skip: process.platform
   const ok = await w.ready;
   if (!ok) console.log(fs.readFileSync(Store.file('window.log'), 'utf8'));
   assert.strictEqual(ok, true, 'the window opened');
+  console.log('ready:', JSON.stringify(w.info.ready));
+  assert.strictEqual(w.info.ready.visible, true, 'it is on the screen');
   for (let i = 0; i < 200 && !WinWindow.open.shots.length; i++) await new Promise((r) => setTimeout(r, 100));
   assert.ok(WinWindow.open.shots.length, 'it took its picture');
+  console.log('shot:', JSON.stringify(WinWindow.open.shots[0]));
+  assert.strictEqual(WinWindow.open.shots[0].visible, true, 'still on the screen');
   assert.ok(fs.statSync(shot).size > 5000);
   show(shot);
+  // what's really on the screen where the window is
+  const screen = shot.replace(/\.png$/, '-screen.png');
+  assert.ok(fs.existsSync(screen), 'it looked at the screen');
+  show(screen);
   await w.close();
   assert.strictEqual(w.alive, false);
 

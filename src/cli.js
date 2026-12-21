@@ -179,8 +179,18 @@ async function open() {
   const problem = await session.check({ force: true });
   if (native) out(`  ${dim("Opening nudge's window…")}`);
   const opened = await showWindow();
-  if (native && opened !== 'native') out(`  ${red('!')} nudge's own window couldn't open on this computer, so it's in your browser instead.\n    ${dim(`What Windows said is in ${Store.file('window.log')}`)}`);
-  out(opened ? `  ${ok('✓')} nudge's window is open.` : `  Open this in your browser: ${bold(url)}`);
+  if (native && opened !== 'native') {
+    // what Windows said, in short (all of it is in window.log)
+    let why = '';
+    try {
+      why = fs.readFileSync(Store.file('window.log'), 'utf8').split(/\r?\n/).map((l) => l.trim())
+        .filter((l) => l && !/^(At line|\+ |CategoryInfo|FullyQualifiedErrorId|~|Preparing modules)/.test(l)).slice(-3).join('\n    ');
+    } catch { /* none */ }
+    out(`  ${red('!')} nudge's own window couldn't open on this computer, so it's trying your browser instead.`);
+    if (why) out(`    ${dim(why)}`);
+    out(`    ${dim(`(all of what Windows said is in ${Store.file('window.log')})`)}`);
+  }
+  out(opened === 'native' ? `  ${ok('✓')} nudge's window is open. (It's on your taskbar too, with Tock on it.)` : opened ? `  ${ok('✓')} nudge's window is open in your browser.` : `  Open this in your browser: ${bold(url)}`);
   if (problem) out(`  ${red('!')} ${problem.text}\n    ${dim(problem.fix)}`);
   out(`  ${dim('Keep this terminal open while nudge works: closing it stops nudge.')}`);
   out(`  ${dim('Press o to open the window again, q to quit.')}\n`);

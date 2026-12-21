@@ -526,9 +526,35 @@ namespace NudgeUI {
       timer.Start();
     }
 
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int cmd);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT r);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
+
+    // Really on the screen, in front. (nudge starts this without a console window, and Windows takes
+    // that to mean "and hide its first window" too, whatever the window asks for. So: ask again.)
+    void Reveal() {
+      if (!IsWindowVisible(Handle) || IsIconic(Handle)) ShowWindow(Handle, 9); // SW_RESTORE
+      if (!IsWindowVisible(Handle)) ShowWindow(Handle, 5); // SW_SHOW
+      // (Windows only lets the app you're using take the front: on top for a moment does it)
+      TopMost = true;
+      TopMost = false;
+      Activate();
+      SetForegroundWindow(Handle);
+    }
+
     protected override void OnShown(EventArgs e) {
       base.OnShown(e);
-      Send("t", "ready");
+      bool was = IsWindowVisible(Handle);
+      Reveal();
+      Dictionary<string, object> d = new Dictionary<string, object>();
+      d["t"] = "ready";
+      d["visible"] = IsWindowVisible(Handle);
+      d["wasVisible"] = was;
+      Send(d);
     }
 
     void ReadLoop() {
@@ -575,10 +601,7 @@ namespace NudgeUI {
         Theme();
       } else if (t == "front") {
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-        // (Windows only lets the app you're using take the front: on top for a moment does it)
-        TopMost = true;
-        TopMost = false;
-        Activate();
+        Reveal();
       } else if (t == "close") {
         quitting = true;
         Close();
@@ -669,8 +692,20 @@ namespace NudgeUI {
             OnPaint(new PaintEventArgs(g, ClientRectangle));
             b.Save(p, ImageFormat.Png);
           }
+          // and what's really on the screen there, to check it shows
+          RECT r;
+          GetWindowRect(Handle, out r);
+          using (Bitmap b = new Bitmap(Math.Max(1, r.Right - r.Left), Math.Max(1, r.Bottom - r.Top)))
+          using (Graphics g = Graphics.FromImage(b)) {
+            g.CopyFromScreen(r.Left, r.Top, 0, 0, b.Size);
+            b.Save(Path.Combine(Path.GetDirectoryName(p), Path.GetFileNameWithoutExtension(p) + "-screen.png"), ImageFormat.Png);
+          }
         } catch (Exception x) { Send("shotError", x.Message); }
-        Send("shot", p);
+        Dictionary<string, object> d = new Dictionary<string, object>();
+        d["shot"] = p;
+        d["visible"] = IsWindowVisible(Handle);
+        d["front"] = GetForegroundWindow() == Handle;
+        Send(d);
       }
     }
 
@@ -1303,9 +1338,12 @@ namespace NudgeUI {
 
   public static class App {
     [DllImport("shell32.dll")] static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     public static void Run() {
       // (its own button on the taskbar, with Tock on it, rather than PowerShell's)
       try { SetCurrentProcessExplicitAppUserModelID("dpatel7.nudge"); } catch { }
+      // (sharp text on high-DPI screens, rather than Windows stretching a blurry one)
+      try { SetProcessDPIAware(); } catch { }
       try { Application.EnableVisualStyles(); } catch { }
       try { Application.SetCompatibleTextRenderingDefault(false); } catch { }
       Application.Run(new MainForm());

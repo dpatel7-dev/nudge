@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+- Windows: the window really shows now. nudge starts it without a console window, and Windows took that to mean "keep its window hidden" too, so in 1.1.0 it opened where nobody could see it. Now it shows itself and comes to the front.
+- Windows: sharp text on high-DPI screens.
+- If the window can't open, the terminal says why, not just where to look.
+
 ## 1.1.0
 - Windows: nudge's window is a real app window now, not a web page, so it opens even where the browser one wouldn't load. Same look: Tock's tree, the settings on glass, the countdown, and the stats tab in the corner (it stays open or closed the way you left it). Light or dark follows pca's setting, else Windows' own. It has its own button on the taskbar, with Tock on it.
 - Windows: typing `nudge` again in another terminal brings the open window back to the front.
