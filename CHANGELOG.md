@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+- Windows: nudge's window is a real app window now, not a web page, so it opens even where the browser one wouldn't load. Same look: Tock's tree, the settings on glass, the countdown, and the stats tab in the corner (it stays open or closed the way you left it). Light or dark follows pca's setting, else Windows' own. It has its own button on the taskbar, with Tock on it.
+- Windows: typing `nudge` again in another terminal brings the open window back to the front.
+- If the Windows window can't open, nudge opens the web one instead and says so (what Windows said goes in `~/.nudge/window.log`). `NUDGE_WEB=1` picks the web one on purpose.
+
 ## 1.0.1
 - Windows: uninstalling finishes even when it has its own copy of Node (Windows won't delete a program while it runs, so the last of it goes a moment after).
 

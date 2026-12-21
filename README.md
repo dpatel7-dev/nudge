@@ -28,6 +28,8 @@ the installer gets a private copy that only nudge uses.
 
 1. Type `nudge` (or pick it in `pca`). Its window opens. Keep the terminal window open while nudge works:
    closing it stops nudge. In the terminal, **o** opens the window again and **q** quits.
+   On Windows it's a real app window (with Tock on the taskbar). On a Mac and Linux it opens as a small
+   app-style browser window.
 2. Pick:
    - **Every**: how often Tock presses (Roblox kicks you after 20 minutes, so anything under 20 works; 5 is a good pick).
    - **For**: how long in all (30 min, 1 h, 2 h, 4 h, your own, or until you stop it).
@@ -98,6 +100,12 @@ npm test
 ```
 
 No dependencies. Node.js 18 or newer.
+
+On Windows the window is `src/win/Window.cs` (Windows Forms), compiled by Windows PowerShell the first time
+it opens and kept in `~/.nudge` after that, so it needs nothing installed. It talks to nudge through its
+own pipes: nudge sends it the state as lines of JSON, and it sends back a line for each button. If it can't
+open, nudge uses the web window instead and writes what went wrong to `~/.nudge/window.log`.
+`NUDGE_WEB=1 nudge` uses the web window on Windows anyway.
 
 ## License
 

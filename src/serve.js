@@ -39,8 +39,24 @@ function listen(server, port) {
   });
 }
 
+/** What the window's buttons do (the web page's and the Windows window's alike). Throws when it can't. */
+async function act(session, body) {
+  const a = String((body && body.action) || '');
+  if (a === 'start') await session.start(body.settings || {});
+  else if (a === 'set') await session.set(body.settings || {});
+  else if (a === 'pause') session.pause();
+  else if (a === 'resume') session.resume();
+  else if (a === 'stop') session.stop();
+  else if (a === 'now') await session.nudgeNow();
+  else if (a === 'cancel') session.cancelAfter();
+  else if (a === 'after-now') session.afterNow();
+  else if (a === 'permission') { await session.driver.openSetting(); await session.check({ force: true }); }
+  else if (a === 'recheck') await session.check({ force: true });
+  else throw new Error("nudge doesn't know that.");
+}
+
 /** Start the window's server. → { port, token, close() } */
-async function serve({ session, port = Number(process.env.NUDGE_PORT) || PORT, onQuit = () => {} } = {}) {
+async function serve({ session, port = Number(process.env.NUDGE_PORT) || PORT, onQuit = () => {}, onFront = null } = {}) {
   const token = crypto.randomBytes(18).toString('base64url');
   let bound = port;
 
@@ -71,22 +87,16 @@ async function serve({ session, port = Number(process.env.NUDGE_PORT) || PORT, o
       if (session.problem) await session.check();
       return send(res, 200, session.state());
     }
+    // (nudge typed again in another terminal: bring the Windows window back)
+    if (p === '/api/front' && req.method === 'POST') {
+      if (!onFront) return send(res, 404, { error: 'Not found.' });
+      return send(res, 200, { ok: !!(await onFront()) });
+    }
     if (p === '/api/do' && req.method === 'POST') {
       const body = await readBody(req).catch(() => ({}));
-      const act = String(body.action || '');
+      if (String(body.action || '') === 'quit') { send(res, 200, { ok: true }); setTimeout(onQuit, 150); return undefined; }
       try {
-        if (act === 'start') await session.start(body.settings || {});
-        else if (act === 'set') await session.set(body.settings || {});
-        else if (act === 'pause') session.pause();
-        else if (act === 'resume') session.resume();
-        else if (act === 'stop') session.stop();
-        else if (act === 'now') await session.nudgeNow();
-        else if (act === 'cancel') session.cancelAfter();
-        else if (act === 'after-now') session.afterNow();
-        else if (act === 'permission') { await session.driver.openSetting(); await session.check({ force: true }); }
-        else if (act === 'recheck') await session.check({ force: true });
-        else if (act === 'quit') { send(res, 200, { ok: true }); setTimeout(onQuit, 150); return undefined; }
-        else throw new Error("nudge doesn't know that.");
+        await act(session, body);
         return send(res, 200, { ok: true, state: session.state() });
       } catch (e) {
         return send(res, 400, { error: e.message, state: session.state() });
@@ -105,4 +115,4 @@ async function serve({ session, port = Number(process.env.NUDGE_PORT) || PORT, o
   return { port: bound, token, server, close: () => new Promise((r) => server.close(() => r())) };
 }
 
-module.exports = { serve, PORT };
+module.exports = { serve, act, PORT };

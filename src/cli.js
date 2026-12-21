@@ -62,6 +62,24 @@ function get(port, p, timeout = 1200) {
   });
 }
 
+/** Ask the nudge in another terminal to bring its Windows window to the front. → true if it did */
+function front(port, token) {
+  return new Promise((resolve) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/api/front', method: 'POST', timeout: 60000, headers: { 'x-nudge': token, 'content-type': 'application/json', 'content-length': 2 } }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (d) => { if (body.length < 4096) body += d; });
+      res.on('end', () => { try { resolve(res.statusCode === 200 && JSON.parse(body).ok === true); } catch { resolve(false); } });
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+    req.end('{}');
+  });
+}
+
+/** Windows gets a real app window (src/winwindow.js); NUDGE_WEB=1 (or anywhere else) the web page. */
+function nativeWindow() { return process.platform === 'win32' && process.env.NUDGE_WEB !== '1'; }
+
 /** Is nudge already open (in another terminal)? → its port, or null. */
 async function running() {
   const r = Store.readJson('running.json', null);
@@ -103,19 +121,21 @@ async function open() {
   intro();
   const already = await running();
   if (already) {
-    require('./open').openWindow(`http://127.0.0.1:${already}/`, { width: 1040, height: 820 });
+    const r = Store.readJson('running.json', {}) || {};
+    if (!(r.native && r.token && await front(already, r.token))) require('./open').openWindow(`http://127.0.0.1:${already}/`, { width: 1040, height: 820 });
     out(`  nudge is already open in another terminal window, so its window just came back.\n`);
     return;
   }
 
   const session = makeSession();
   const live = process.stdout.isTTY;
-  let srv = null, timer = null;
+  let srv = null, timer = null, win = null;
   let leaving = false;
   const quit = async (why) => {
     if (leaving) return;
     leaving = true;
     clearInterval(timer);
+    const closing = win && win.alive ? win.close() : null;
     if (session.phase === 'finishing') session.cancelAfter();
     session.holder.off();
     try { fs.rmSync(Store.file('running.json'), { force: true }); } catch { /* fine */ }
@@ -124,16 +144,42 @@ async function open() {
     if (why) out(`  ${why}`);
     if (session.count) out(`  ${session.count} nudge${session.count === 1 ? '' : 's'} this time.`);
     out(`  ${dim('Your computer\'s normal sleep settings are in charge again.')}\n`);
+    if (closing) await closing;
     if (srv) await srv.close().catch(() => {});
     process.exit(0);
   };
 
-  srv = await require('./serve').serve({ session, onQuit: () => quit('Closed from the window.') });
-  Store.writeJson('running.json', { port: srv.port, pid: process.pid });
-  const url = `http://127.0.0.1:${srv.port}/`;
+  // a line in the terminal while the live line is showing
+  let draw = () => {};
+  const say = (msg) => { if (live) process.stdout.write('\r\x1b[2K'); out(msg); draw(); };
+
+  // nudge's window: on Windows a real app window, anywhere else (or if that can't open) a web page
+  const native = nativeWindow();
+  let url = '';
+  let webOnly = false;
+  const showWindow = async () => {
+    if (native && !webOnly) {
+      if (win && win.alive) { win.front(); return 'native'; }
+      win = require('./winwindow').open({
+        session,
+        onQuit: () => quit('Closed from the window.'),
+        onClosed: () => { if (!leaving) say(`  ${dim("nudge's window is closed, but nudge keeps going. Press o to open it again, q to quit.")}`); },
+      });
+      if (await win.ready) return 'native';
+      win = null;
+      webOnly = true; // (it couldn't open on this computer: the web page from now on)
+    }
+    return require('./open').openWindow(url, { width: 1040, height: 820 }) ? 'web' : '';
+  };
+
+  srv = await require('./serve').serve({ session, onQuit: () => quit('Closed from the window.'), onFront: native ? async () => (await showWindow()) === 'native' : null });
+  Store.writeJson('running.json', { port: srv.port, pid: process.pid, ...(native ? { native: true, token: srv.token } : {}) });
+  url = `http://127.0.0.1:${srv.port}/`;
 
   const problem = await session.check({ force: true });
-  const opened = require('./open').openWindow(url, { width: 1040, height: 820 });
+  if (native) out(`  ${dim("Opening nudge's window…")}`);
+  const opened = await showWindow();
+  if (native && opened !== 'native') out(`  ${red('!')} nudge's own window couldn't open on this computer, so it's in your browser instead.\n    ${dim(`What Windows said is in ${Store.file('window.log')}`)}`);
   out(opened ? `  ${ok('✓')} nudge's window is open.` : `  Open this in your browser: ${bold(url)}`);
   if (problem) out(`  ${red('!')} ${problem.text}\n    ${dim(problem.fix)}`);
   out(`  ${dim('Keep this terminal open while nudge works: closing it stops nudge.')}`);
@@ -141,7 +187,7 @@ async function open() {
 
   // a line for each nudge, and a live line under them
   let seen = 0;
-  const draw = () => {
+  draw = () => {
     const st = session.state();
     const total = st.count + st.missed;
     if (total < seen) seen = 0;
@@ -168,7 +214,7 @@ async function open() {
       process.stdin.on('data', (d) => {
         const k = String(d);
         if (k === '\u0003' || k === 'q' || k === 'Q') quit(byeWords());
-        else if (k === 'o' || k === 'O') require('./open').openWindow(url, { width: 1040, height: 820 });
+        else if (k === 'o' || k === 'O') showWindow().catch(() => {});
       });
     } catch { /* fine: Ctrl+C still works */ }
   }
